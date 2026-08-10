@@ -65,6 +65,34 @@ Streamable HTTP transport for local/remote testing:
 PORT=3000 bun run mcp:http
 ```
 
+The server binds to loopback by default. Container deployments must set an
+explicit hostname boundary:
+
+```bash
+HOST=0.0.0.0 MCP_ALLOWED_HOSTS=owner PORT=3000 bun run mcp:http
+```
+
+Runtime probes are available at `GET /health/live` and `GET /health/ready`.
+`ready` checks the local MCP transport/catalog contract and deliberately does
+not spend an upstream Apple request; upstream reachability remains the `health`
+tool/canary responsibility.
+
+## Container image
+
+The Dockerfile uses a digest-pinned Bun Alpine base, installs production
+dependencies only, runs as the image's non-root `bun` user, and is intended for
+Linux amd64 builds:
+
+```bash
+docker buildx build --platform linux/amd64 --load -t app-store-mcp:local .
+docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+  -e MCP_ALLOWED_HOSTS=localhost,127.0.0.1 \
+  -p 127.0.0.1:3000:3000 app-store-mcp:local
+```
+
+Edo deployment is owned by `private-mcp-gateway-ops`; the owner container does
+not publish a host port there.
+
 Inspector:
 
 ```bash
